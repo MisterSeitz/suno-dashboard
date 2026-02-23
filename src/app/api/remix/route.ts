@@ -11,6 +11,7 @@ export async function POST(req: Request) {
         const actionType = formData.get('actionType') as string;
         const continueAtStr = formData.get('continueAt') as string;
         const model = formData.get('model') as string;
+        const instrumental = formData.get('instrumental') === 'true';
 
         if (!file) {
             return NextResponse.json({ error: 'No file provided' }, { status: 400 });
@@ -54,21 +55,24 @@ export async function POST(req: Request) {
             payload = {
                 uploadUrl,
                 customMode: true,
-                instrumental: false,
+                instrumental,
                 prompt: prompt || 'Cover this track',
                 style: style || 'Acoustic',
                 title: title || 'Covered Track',
                 model: model || 'V4_5ALL',
+                callBackUrl: 'https://localhost:3000/api/webhook',
             };
         } else {
             payload = {
                 defaultParamFlag: true, // we want to use custom parameters
                 uploadUrl,
+                instrumental,
                 prompt: prompt || 'Extend this track',
                 style: style || 'Same style',
                 title: title || 'Extended Track',
                 continueAt: continueAtStr ? Number(continueAtStr) : undefined,
                 model: model || 'V4_5ALL',
+                callBackUrl: 'https://localhost:3000/api/webhook',
             };
         }
 

@@ -13,6 +13,7 @@ export default function RemixForm() {
     const [continueAt, setContinueAt] = useState<number>(30);
     const [model, setModel] = useState('V4_5ALL');
     const [actionType, setActionType] = useState<'extend' | 'cover'>('extend');
+    const [instrumental, setInstrumental] = useState(false);
 
     const [isUploading, setIsUploading] = useState(false);
     const [error, setError] = useState('');
@@ -44,6 +45,7 @@ export default function RemixForm() {
             formData.append('style', style);
             formData.append('title', title);
             formData.append('actionType', actionType);
+            formData.append('instrumental', instrumental.toString());
 
             if (actionType === 'extend') {
                 formData.append('continueAt', continueAt.toString());
@@ -123,7 +125,7 @@ export default function RemixForm() {
                 <textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    required
+                    required={!instrumental}
                     rows={3}
                     className="glass-input w-full resize-none"
                     placeholder={actionType === 'extend' ? "Describe how to extend the music..." : "Describe the new style/vibe for the cover..."}
@@ -183,6 +185,22 @@ export default function RemixForm() {
                         <option value="V4_5">V4.5</option>
                         <option value="V4">V4</option>
                     </select>
+                </div>
+            </div>
+
+            <div className="flex items-center gap-3 bg-dark-bg/50 border border-dark-border p-4 rounded-lg">
+                <input
+                    type="checkbox"
+                    id="instrumental"
+                    checked={instrumental}
+                    onChange={(e) => setInstrumental(e.target.checked)}
+                    className="w-5 h-5 text-brand-500 bg-dark-bg border-dark-border rounded focus:ring-brand-500 focus:ring-offset-dark-bg cursor-pointer"
+                />
+                <div className="flex flex-col">
+                    <label htmlFor="instrumental" className="text-sm font-medium text-white select-none cursor-pointer">
+                        Instrumental Only
+                    </label>
+                    <p className="text-xs text-gray-400">Generate without vocals / lyrics</p>
                 </div>
             </div>
 
