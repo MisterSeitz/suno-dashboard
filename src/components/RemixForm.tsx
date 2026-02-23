@@ -121,14 +121,16 @@ export default function RemixForm() {
             </div>
 
             <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300">Prompt / Direction</label>
+                <label className="text-sm font-medium text-gray-300">
+                    {instrumental ? 'Prompt / Direction' : 'Lyrics'}
+                </label>
                 <textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                     required={!instrumental}
                     rows={3}
                     className="glass-input w-full resize-none"
-                    placeholder={actionType === 'extend' ? "Describe how to extend the music..." : "Describe the new style/vibe for the cover..."}
+                    placeholder={!instrumental ? "Enter your lyrics here..." : (actionType === 'extend' ? "Describe how to extend the music..." : "Describe the new style/vibe for the cover...")}
                 />
             </div>
 
