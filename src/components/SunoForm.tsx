@@ -8,7 +8,7 @@ export default function SunoForm() {
     const [prompt, setPrompt] = useState('');
     const [style, setStyle] = useState('');
     const [title, setTitle] = useState('');
-    const [model, setModel] = useState('V4_5ALL');
+    const [model, setModel] = useState('V5_5'); // Default to V5_5
     const [instrumental, setInstrumental] = useState(false);
     const [customMode, setCustomMode] = useState(true);
 
@@ -17,9 +17,37 @@ export default function SunoForm() {
 
     const { addTasks, pollTasks } = usePlayerStore();
 
+    // Limits Config
+    const getLimits = (modelId: string, isCustom: boolean) => {
+        if (!isCustom) return { prompt: 500, style: 0, title: 0 };
+        
+        return {
+            prompt: modelId === 'V4' ? 3000 : 5000,
+            style: modelId === 'V4' ? 200 : 1000,
+            title: (modelId === 'V4' || modelId === 'V4_5ALL') ? 80 : 100
+        };
+    };
+
+    const limits = getLimits(model, customMode);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+
+        // Client-side validation
+        if (customMode) {
+            if (!style.trim()) return setError('Style is required in Custom Mode');
+            if (!title.trim()) return setError('Title is required in Custom Mode');
+            if (!instrumental && !prompt.trim()) return setError('Lyrics are required when not in Instrumental mode');
+            
+            if (prompt.length > limits.prompt) return setError(`Prompt exceeds limit of ${limits.prompt} characters`);
+            if (style.length > limits.style) return setError(`Style exceeds limit of ${limits.style} characters`);
+            if (title.length > limits.title) return setError(`Title exceeds limit of ${limits.title} characters`);
+        } else {
+            if (!prompt.trim()) return setError('Prompt is required');
+            if (prompt.length > limits.prompt) return setError(`Prompt exceeds limit of ${limits.prompt} characters`);
+        }
+
         setIsGenerating(true);
 
         try {
@@ -27,8 +55,8 @@ export default function SunoForm() {
                 prompt,
                 customMode,
                 model,
-                ...(instrumental ? { instrumental } : { instrumental: false }),
-                ...(customMode && { style, title })
+                instrumental,
+                ...(customMode ? { style, title } : { style: '', title: '' })
             };
 
             const res = await fetch('/api/generate', {
@@ -74,7 +102,11 @@ export default function SunoForm() {
                         <input
                             type="radio"
                             checked={!customMode}
-                            onChange={() => setCustomMode(false)}
+                            onChange={() => {
+                                setCustomMode(false);
+                                setStyle('');
+                                setTitle('');
+                            }}
                             className="accent-brand-500"
                         />
                         <span className="text-sm">Simple Description</span>
@@ -83,9 +115,14 @@ export default function SunoForm() {
             </div>
 
             <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300">
-                    {customMode ? (instrumental ? 'Optional Prompt / Vibes' : 'Lyrics') : 'Song Description'}
-                </label>
+                <div className="flex justify-between items-center">
+                    <label className="text-sm font-medium text-gray-300">
+                        {customMode ? (instrumental ? 'Optional Prompt / Vibes' : 'Lyrics') : 'Song Description'}
+                    </label>
+                    <span className={`text-[10px] ${prompt.length > limits.prompt ? 'text-red-400' : 'text-gray-500'}`}>
+                        {prompt.length} / {limits.prompt}
+                    </span>
+                </div>
                 <textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
@@ -101,7 +138,12 @@ export default function SunoForm() {
             {customMode && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-300">Style / Genre</label>
+                        <div className="flex justify-between items-center">
+                            <label className="text-sm font-medium text-gray-300">Style / Genre</label>
+                            <span className={`text-[10px] ${style.length > limits.style ? 'text-red-400' : 'text-gray-500'}`}>
+                                {style.length} / {limits.style}
+                            </span>
+                        </div>
                         <input
                             type="text"
                             value={style}
@@ -112,7 +154,12 @@ export default function SunoForm() {
                         />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-300">Song Title</label>
+                        <div className="flex justify-between items-center">
+                            <label className="text-sm font-medium text-gray-300">Song Title</label>
+                            <span className={`text-[10px] ${title.length > limits.title ? 'text-red-400' : 'text-gray-500'}`}>
+                                {title.length} / {limits.title}
+                            </span>
+                        </div>
                         <input
                             type="text"
                             value={title}
@@ -146,6 +193,7 @@ export default function SunoForm() {
                         onChange={(e) => setModel(e.target.value)}
                         className="glass-input w-full bg-dark-bg/80 appearance-none"
                     >
+                        <option value="V5_5">V5.5 (Newest & Best)</option>
                         <option value="V5">V5 (Superior expression)</option>
                         <option value="V4_5PLUS">V4.5+ (Richer sound)</option>
                         <option value="V4_5ALL">V4.5-All (Better structure)</option>
@@ -179,5 +227,6 @@ export default function SunoForm() {
                 )}
             </button>
         </form>
+
     );
 }

@@ -5,27 +5,41 @@ export async function POST(req: Request) {
         const body = await req.json();
         const { prompt, style, title, customMode, instrumental, model } = body;
 
-        const payload: any = {
-            prompt,
-            model: model || 'V4_5ALL',
+        const activeModel = model || 'V5_5';
+
+        // server-side validation
+        const getLimits = (modelId: string, isCustom: boolean) => {
+            if (!isCustom) return { prompt: 500, style: 0, title: 0 };
+            return {
+                prompt: modelId === 'V4' ? 3000 : 5000,
+                style: modelId === 'V4' ? 200 : 1000,
+                title: (modelId === 'V4' || modelId === 'V4_5ALL') ? 80 : 100
+            };
         };
 
-        if (customMode !== undefined) {
-            payload.customMode = customMode;
+        const limits = getLimits(activeModel, !!customMode);
 
-            if (customMode) {
-                payload.style = style || '';
-                payload.title = title || '';
-                if (instrumental) {
-                    payload.instrumental = true;
-                } else {
-                    // If custom mode & not instrumental, prompt represents lyrics strictly
-                    payload.instrumental = false;
-                }
-            } else {
-                payload.instrumental = instrumental || false;
-            }
+        if (customMode) {
+            if (!style?.trim()) return NextResponse.json({ error: 'Style is required in Custom Mode' }, { status: 400 });
+            if (!title?.trim()) return NextResponse.json({ error: 'Title is required in Custom Mode' }, { status: 400 });
+            if (!instrumental && !prompt?.trim()) return NextResponse.json({ error: 'Lyrics are required' }, { status: 400 });
+            
+            if (prompt?.length > limits.prompt) return NextResponse.json({ error: `Prompt exceeds limit of ${limits.prompt}` }, { status: 400 });
+            if (style?.length > limits.style) return NextResponse.json({ error: `Style exceeds limit of ${limits.style}` }, { status: 400 });
+            if (title?.length > limits.title) return NextResponse.json({ error: `Title exceeds limit of ${limits.title}` }, { status: 400 });
+        } else {
+            if (!prompt?.trim()) return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
+            if (prompt?.length > limits.prompt) return NextResponse.json({ error: `Prompt exceeds limit of ${limits.prompt}` }, { status: 400 });
         }
+
+        const payload: any = {
+            prompt,
+            model: activeModel,
+            customMode: !!customMode,
+            instrumental: !!instrumental,
+            style: customMode ? (style || '') : '',
+            title: customMode ? (title || '') : ''
+        };
 
         const sunoRes = await fetch('https://api.sunoapi.org/api/v1/generate', {
             method: 'POST',

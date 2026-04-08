@@ -13,6 +13,27 @@ export async function POST(req: Request) {
         const model = formData.get('model') as string;
         const instrumental = formData.get('instrumental') === 'true';
 
+        const activeModel = model || 'V5_5';
+
+        // server-side validation
+        const getLimits = (modelId: string) => {
+            return {
+                prompt: modelId === 'V4' ? 3000 : 5000,
+                style: modelId === 'V4' ? 200 : 1000,
+                title: (modelId === 'V4' || modelId === 'V4_5ALL') ? 80 : 100
+            };
+        };
+
+        const limits = getLimits(activeModel);
+
+        if (!style?.trim()) return NextResponse.json({ error: 'Style is required' }, { status: 400 });
+        if (!title?.trim()) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
+        if (!instrumental && !prompt?.trim()) return NextResponse.json({ error: 'Lyrics are required' }, { status: 400 });
+
+        if (prompt?.length > limits.prompt) return NextResponse.json({ error: `Prompt exceeds limit of ${limits.prompt}` }, { status: 400 });
+        if (style?.length > limits.style) return NextResponse.json({ error: `Style exceeds limit of ${limits.style}` }, { status: 400 });
+        if (title?.length > limits.title) return NextResponse.json({ error: `Title exceeds limit of ${limits.title}` }, { status: 400 });
+
         if (!file) {
             return NextResponse.json({ error: 'No file provided' }, { status: 400 });
         }
@@ -56,10 +77,10 @@ export async function POST(req: Request) {
                 uploadUrl,
                 customMode: true,
                 instrumental,
-                prompt: prompt || 'Cover this track',
-                style: style || 'Acoustic',
-                title: title || 'Covered Track',
-                model: model || 'V4_5ALL',
+                prompt: prompt || '',
+                style: style || '',
+                title: title || '',
+                model: activeModel,
                 callBackUrl: 'https://localhost:3000/api/webhook',
             };
         } else {
@@ -67,11 +88,11 @@ export async function POST(req: Request) {
                 defaultParamFlag: true, // we want to use custom parameters
                 uploadUrl,
                 instrumental,
-                prompt: prompt || 'Extend this track',
-                style: style || 'Same style',
-                title: title || 'Extended Track',
+                prompt: prompt || '',
+                style: style || '',
+                title: title || '',
                 continueAt: continueAtStr ? Number(continueAtStr) : undefined,
-                model: model || 'V4_5ALL',
+                model: activeModel,
                 callBackUrl: 'https://localhost:3000/api/webhook',
             };
         }

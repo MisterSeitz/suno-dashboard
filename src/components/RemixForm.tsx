@@ -11,7 +11,7 @@ export default function RemixForm() {
     const [style, setStyle] = useState('');
     const [title, setTitle] = useState('');
     const [continueAt, setContinueAt] = useState<number>(30);
-    const [model, setModel] = useState('V4_5ALL');
+    const [model, setModel] = useState('V5_5'); // Default to V5_5
     const [actionType, setActionType] = useState<'extend' | 'cover'>('extend');
     const [instrumental, setInstrumental] = useState(false);
 
@@ -19,6 +19,17 @@ export default function RemixForm() {
     const [error, setError] = useState('');
 
     const { addTasks, pollTasks } = usePlayerStore();
+
+    // Limits Config
+    const getLimits = (modelId: string) => {
+        return {
+            prompt: modelId === 'V4' ? 3000 : 5000,
+            style: modelId === 'V4' ? 200 : 1000,
+            title: (modelId === 'V4' || modelId === 'V4_5ALL') ? 80 : 100
+        };
+    };
+
+    const limits = getLimits(model);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -34,6 +45,16 @@ export default function RemixForm() {
         }
 
         setError('');
+
+        // Client-side validation
+        if (!style.trim()) return setError('Style is required');
+        if (!title.trim()) return setError('Title is required');
+        if (!instrumental && !prompt.trim()) return setError('Lyrics are required when not in Instrumental mode');
+        
+        if (prompt.length > limits.prompt) return setError(`Prompt exceeds limit of ${limits.prompt} characters`);
+        if (style.length > limits.style) return setError(`Style exceeds limit of ${limits.style} characters`);
+        if (title.length > limits.title) return setError(`Title exceeds limit of ${limits.title} characters`);
+
         setIsUploading(true);
 
         try {
@@ -121,9 +142,14 @@ export default function RemixForm() {
             </div>
 
             <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300">
-                    {instrumental ? 'Prompt / Direction' : 'Lyrics'}
-                </label>
+                <div className="flex justify-between items-center">
+                    <label className="text-sm font-medium text-gray-300">
+                        {instrumental ? 'Prompt / Direction' : 'Lyrics'}
+                    </label>
+                    <span className={`text-[10px] ${prompt.length > limits.prompt ? 'text-red-400' : 'text-gray-500'}`}>
+                        {prompt.length} / {limits.prompt}
+                    </span>
+                </div>
                 <textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
@@ -136,7 +162,12 @@ export default function RemixForm() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-300">Style</label>
+                    <div className="flex justify-between items-center">
+                        <label className="text-sm font-medium text-gray-300">Style</label>
+                        <span className={`text-[10px] ${style.length > limits.style ? 'text-red-400' : 'text-gray-500'}`}>
+                            {style.length} / {limits.style}
+                        </span>
+                    </div>
                     <input
                         type="text"
                         value={style}
@@ -147,7 +178,12 @@ export default function RemixForm() {
                     />
                 </div>
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-300">Title</label>
+                    <div className="flex justify-between items-center">
+                        <label className="text-sm font-medium text-gray-300">Title</label>
+                        <span className={`text-[10px] ${title.length > limits.title ? 'text-red-400' : 'text-gray-500'}`}>
+                            {title.length} / {limits.title}
+                        </span>
+                    </div>
                     <input
                         type="text"
                         value={title}
@@ -181,6 +217,7 @@ export default function RemixForm() {
                         onChange={(e) => setModel(e.target.value)}
                         className="glass-input w-full bg-dark-bg/80 appearance-none"
                     >
+                        <option value="V5_5">V5.5 (Newest & Best)</option>
                         <option value="V5">V5 (Superior expression)</option>
                         <option value="V4_5PLUS">V4.5+ (Richer sound)</option>
                         <option value="V4_5ALL">V4.5-All (Max 1 min upload)</option>
@@ -230,5 +267,6 @@ export default function RemixForm() {
                 )}
             </button>
         </form>
+
     );
 }
